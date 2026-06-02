@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Heartfelt Dating App"
+version = "1.0.0"
+id = "artifacts/heartfelt"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21375
+
+[services.development]
+run = "pnpm --filter @workspace/heartfelt run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/heartfelt", "run", "build" ]
+publicDir = "artifacts/heartfelt/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21375"
+BASE_PATH = "/"

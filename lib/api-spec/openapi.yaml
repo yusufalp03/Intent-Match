@@ -1,22 +1,32 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Heartfelt dating app API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: profiles
+    description: User profile operations
+  - name: verification
+    description: Intent verification operations
+  - name: matches
+    description: Matching and discovery operations
+  - name: likes
+    description: Like/pass actions
+  - name: messages
+    description: Messaging operations
+  - name: me
+    description: Current user operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +34,494 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /me/profile:
+    get:
+      operationId: getMyProfile
+      tags: [me]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "404":
+          description: Profile not found
+    put:
+      operationId: upsertMyProfile
+      tags: [me]
+      summary: Create or update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: Profile saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
+  /me/verification:
+    get:
+      operationId: getMyVerification
+      tags: [verification]
+      summary: Get current user's intent verification status
+      responses:
+        "200":
+          description: Verification status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Verification"
+        "404":
+          description: Not found
+    post:
+      operationId: submitVerification
+      tags: [verification]
+      summary: Submit intent verification answers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerificationInput"
+      responses:
+        "200":
+          description: Verification submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Verification"
+
+  /matches:
+    get:
+      operationId: getMatches
+      tags: [matches]
+      summary: Get curated matches for current user
+      responses:
+        "200":
+          description: List of matches with compatibility scores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Match"
+
+  /matches/{profileId}/compatibility:
+    get:
+      operationId: getCompatibility
+      tags: [matches]
+      summary: Get detailed compatibility breakdown with a profile
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Compatibility breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Compatibility"
+
+  /me/connections:
+    get:
+      operationId: getConnections
+      tags: [matches]
+      summary: Get mutual matches (connections) for messaging
+      responses:
+        "200":
+          description: List of mutual connections
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Connection"
+
+  /me/stats:
+    get:
+      operationId: getMyStats
+      tags: [me]
+      summary: Get stats — likes sent, received, connections, messages
+      responses:
+        "200":
+          description: User stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserStats"
+
+  /likes:
+    post:
+      operationId: sendLike
+      tags: [likes]
+      summary: Like or pass on a profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LikeInput"
+      responses:
+        "200":
+          description: Like recorded, returns match info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LikeResult"
+
+  /profiles/{id}:
+    get:
+      operationId: getProfile
+      tags: [profiles]
+      summary: Get a public profile by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "404":
+          description: Not found
+
+  /messages/{connectionId}:
+    get:
+      operationId: getMessages
+      tags: [messages]
+      summary: Get messages in a connection thread
+      parameters:
+        - name: connectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send a message in a connection thread
+      parameters:
+        - name: connectionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /inbox:
+    get:
+      operationId: getInbox
+      tags: [messages]
+      summary: Get inbox — all connections with latest message and unread count
+      responses:
+        "200":
+          description: Inbox list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InboxItem"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    Profile:
+      type: object
+      required: [id, clerkUserId, displayName, age, gender, bio, photos, values, lifeGoals, dealbreakers, relationshipTimeline, verified, createdAt]
+      properties:
+        id:
+          type: integer
+        clerkUserId:
+          type: string
+        displayName:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        location:
+          type: ["string", "null"]
+        bio:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+        values:
+          type: array
+          items:
+            type: string
+        lifeGoals:
+          type: array
+          items:
+            type: string
+        dealbreakers:
+          type: array
+          items:
+            type: string
+        relationshipTimeline:
+          type: string
+        personalityAnswers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PersonalityAnswer"
+        verified:
+          type: boolean
+        compatibilityScore:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    ProfileInput:
+      type: object
+      required: [displayName, age, gender, bio, photos, values, lifeGoals, dealbreakers, relationshipTimeline]
+      properties:
+        displayName:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        location:
+          type: string
+        bio:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+        values:
+          type: array
+          items:
+            type: string
+        lifeGoals:
+          type: array
+          items:
+            type: string
+        dealbreakers:
+          type: array
+          items:
+            type: string
+        relationshipTimeline:
+          type: string
+        personalityAnswers:
+          type: array
+          items:
+            $ref: "#/components/schemas/PersonalityAnswer"
+
+    PersonalityAnswer:
+      type: object
+      required: [question, answer]
+      properties:
+        question:
+          type: string
+        answer:
+          type: string
+
+    Verification:
+      type: object
+      required: [id, clerkUserId, status, answers, completedAt]
+      properties:
+        id:
+          type: integer
+        clerkUserId:
+          type: string
+        status:
+          type: string
+          enum: [pending, verified, rejected]
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/VerificationAnswer"
+        completedAt:
+          type: ["string", "null"]
+
+    VerificationInput:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/VerificationAnswer"
+
+    VerificationAnswer:
+      type: object
+      required: [questionId, answer]
+      properties:
+        questionId:
+          type: string
+        answer:
+          type: string
+
+    Match:
+      type: object
+      required: [profile, compatibilityScore, sharedValues, sharedGoals]
+      properties:
+        profile:
+          $ref: "#/components/schemas/Profile"
+        compatibilityScore:
+          type: integer
+        sharedValues:
+          type: array
+          items:
+            type: string
+        sharedGoals:
+          type: array
+          items:
+            type: string
+        liked:
+          type: ["boolean", "null"]
+
+    Compatibility:
+      type: object
+      required: [overallScore, valueScore, goalsScore, lifestyleScore, sharedValues, sharedGoals]
+      properties:
+        overallScore:
+          type: integer
+        valueScore:
+          type: integer
+        goalsScore:
+          type: integer
+        lifestyleScore:
+          type: integer
+        sharedValues:
+          type: array
+          items:
+            type: string
+        sharedGoals:
+          type: array
+          items:
+            type: string
+
+    Connection:
+      type: object
+      required: [id, profile, connectedAt]
+      properties:
+        id:
+          type: integer
+        profile:
+          $ref: "#/components/schemas/Profile"
+        connectedAt:
+          type: string
+        unreadCount:
+          type: integer
+
+    LikeInput:
+      type: object
+      required: [targetProfileId, action]
+      properties:
+        targetProfileId:
+          type: integer
+        action:
+          type: string
+          enum: [like, pass]
+
+    LikeResult:
+      type: object
+      required: [action, isMatch]
+      properties:
+        action:
+          type: string
+        isMatch:
+          type: boolean
+        connectionId:
+          type: ["integer", "null"]
+
+    Message:
+      type: object
+      required: [id, connectionId, senderClerkUserId, content, createdAt]
+      properties:
+        id:
+          type: integer
+        connectionId:
+          type: integer
+        senderClerkUserId:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+        readAt:
+          type: ["string", "null"]
+
+    MessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+
+    InboxItem:
+      type: object
+      required: [connection, otherProfile, unreadCount]
+      properties:
+        connection:
+          $ref: "#/components/schemas/Connection"
+        otherProfile:
+          $ref: "#/components/schemas/Profile"
+        lastMessage:
+          type: ["string", "null"]
+        lastMessageAt:
+          type: ["string", "null"]
+        unreadCount:
+          type: integer
+
+    UserStats:
+      type: object
+      required: [likesSent, likesReceived, connections, messagesSent, profileViews]
+      properties:
+        likesSent:
+          type: integer
+        likesReceived:
+          type: integer
+        connections:
+          type: integer
+        messagesSent:
+          type: integer
+        profileViews:
+          type: integer
