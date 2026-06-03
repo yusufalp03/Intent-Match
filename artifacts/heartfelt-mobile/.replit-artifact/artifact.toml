@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "Heartfelt Mobile"
+version = "1.0.0"
+id = "artifacts/heartfelt-mobile"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/mobile/" ]
+localPort = 22142
+
+[services.development]
+run = "pnpm --filter @workspace/heartfelt-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/heartfelt-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/heartfelt-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "22142"
+BASE_PATH = "/mobile/"

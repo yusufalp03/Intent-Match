@@ -1,0 +1,2 @@
+- [Heartfelt mobile auth setup](heartfelt-mobile-auth.md) — Expo uses CLERK_PUBLISHABLE_KEY via dev script; setAuthTokenGetter must be called synchronously in render, not useEffect.
+- [Heartfelt API client hook signatures](heartfelt-api-hooks.md) — mutations use `{ data: ... }` not `{ body: ... }`; useGetProfile(id), useGetMessages(connId) take primitives directly.
